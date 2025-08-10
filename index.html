@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Golf Group Settlements — Single File (v5 RCGC default)</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #111827; --muted: #cbd5e1; --accent: #22d3ee; --border: #1f2937;
+      --good: #10b981; --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; padding: 12px; max-width: 1100px; font-family: system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background: var(--bg); color: #e5e7eb; }
+    header h1 { margin: 0 0 6px; font-size: clamp(1.1rem, 2vw, 1.6rem); }
+    header p { color: var(--muted); margin-top: 4px; font-size: clamp(0.85rem, 1.5vw, 1rem); }
+    .tabs { display: flex; gap: 8px; margin: 10px 0 14px; flex-wrap: wrap; }
+    .tab-button { background: var(--card); color: #e5e7eb; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .tab-button.active { outline: 2px solid var(--accent); }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .grow { flex: 1; min-width: 260px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid var(--border); padding: 6px 6px; text-align: left; }
+    th { background: #0b1220; position: sticky; top: 0; z-index: 1; }
+    input, select, button, textarea { background: var(--card); color: #e5e7eb; border: 1px solid var(--border); padding: 10px; border-radius: 10px; outline: none; }
+    input[type=number] { width: 120px; }
+    .form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .form-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
+    .form-grid > label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+    .card { border: 1px solid var(--border); padding: 12px; border-radius: 12px; background: #0b1220; margin-bottom: 12px; }
+    .help { margin: 8px 0 16px; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 999px; background: #1f2937; border: 1px solid var(--border); font-size: 12px; color: #9ca3af; }
+    footer { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+    .success { color: #10b981; }
+    .error { color: #f97316; }
+    .scores-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; }
+    .scores { border-collapse: separate; border-spacing: 0; width: max(100%, 900px); }
+    .scores th, .scores td { padding: 6px; border-bottom: 1px solid var(--border); }
+    .scores thead th { position: sticky; top: 0; background: #0b1220; z-index: 2; }
+    .scores tbody th { position: sticky; left: 0; background: #0b1220; z-index: 1; }
+    .score-inp { width: 64px; max-width: 68px; text-align: center; padding: 10px; font-size: 16px; border-radius: 10px; }
+    .scores-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    .scores-note { font-size: 12px; color: var(--muted); }
+    #teamASelect, #teamBSelect { min-height: 220px; min-width: 220px; }
+    @media (max-width: 640px) {
+      #teamASelect, #teamBSelect { min-height: 180px; min-width: 100%; }
+      .form-grid { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+      input[type=number] { width: 100%; }
+      .score-inp { width: 56px; font-size: 16px; }
+    }
+    .gn-cell { position: relative; padding: 6px 6px; }
+    .gn-gross { font-weight: 600; font-size: 16px; display: inline-block; padding-right: 18px; }
+    .gn-net { position: absolute; right: 6px; top: 6px; font-size: 11px; opacity: 0.9; color: #a7f3d0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Golf Group Settlements</h1>
+    <p>Flow: <strong>Course → Players → Matches → Scores → Results</strong>. Default SI = <em>Royal Calcutta Golf Club</em>.</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-button active" data-tab="course" type="button">Course</button>
+    <button class="tab-button" data-tab="players" type="button">Players</button>
+    <button class="tab-button" data-tab="matches" type="button">Matches</button>
+    <button class="tab-button" data-tab="scores" type="button">Scores</button>
+    <button class="tab-button" data-tab="results" type="button">Results</button>
+  </nav>
+
+  <main>
+    <section id="course" class="tab active">
+      <h2>Course Setup (Stroke Index 1–18)</h2>
+      <p>Default is RCGC (Kolkata) stroke index. You can edit holes if needed.</p>
+      <table id="courseTable">
+        <thead><tr><th>Hole</th><th>Stroke Index (SI)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="form-row" style="margin-top:8px;">
+        <button id="resetToRCGC" type="button">Reset to RCGC SI</button>
+        <button id="resetToSequential" type="button">Reset to 1–18</button>
+        <button id="saveCourseContinue" type="button">Save Course & Continue → Players</button>
+      </div>
+    </section>
+
+    <section id="players" class="tab">
+      <h2>Players & Handicaps</h2>
+      <div class="row">
+        <div>
+          <label>Add Player</label>
+          <div class="form-row">
+            <input id="playerName" placeholder="Name (unique)" />
+            <input id="playerCH" type="number" placeholder="Course HCP (e.g., 14)" inputmode="numeric" />
+            <button id="addPlayerBtn" type="button">Add</button>
+          </div>
+          <div id="playerStatus" class="badge">0 players</div>
+        </div>
+        <div class="grow">
+          <table id="playersTable">
+            <thead><tr><th>Name</th><th>Course HCP</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="matches" class="tab">
+      <h2>Matches (set these before Scores)</h2>
+      <div class="card">
+        <div class="form-grid">
+          <label>Game
+            <select id="gameType">
+              <option value="MATCHPLAY_1V1">Match Play 1v1 (per-hole 1/0.5/0)</option>
+              <option value="FOURBALL_BETTERBALL">Fourball Better Ball (2v2)</option>
+              <option value="TWO_BALL_AGGREGATE">Two-Ball Aggregate (best=1, second=0.5)</option>
+            </select>
+          </label>
+          <label>Handicap Mode
+            <select id="hcpMode">
+              <option value="off_low">Off Low</option>
+              <option value="full">Full Course Handicap</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label>Stake (per player per point)
+            <input id="stake" type="number" placeholder="e.g., 200" inputmode="numeric" />
+          </label>
+          <label>Holes
+            <select id="holesCount">
+              <option value="9">9</option>
+              <option value="18" selected>18</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid">
+          <label>Team A Players
+            <select id="teamASelect" multiple size="10"></select>
+          </label>
+          <label>Team B Players
+            <select id="teamBSelect" multiple size="10"></select>
+          </label>
+        </div>
+        <button id="createMatchBtn" type="button">Create Match</button>
+      </div>
+      <div id="matchesList"></div>
+    </section>
+
+    <section id="scores" class="tab">
+      <h2>Enter Gross Scores (All Players)</h2>
+      <div class="scores-actions">
+        <label>Holes
+          <select id="globalHoles">
+            <option value="18" selected>18</option>
+            <option value="9">9</option>
+          </select>
+        </label>
+        <button id="clearScores" type="button">Clear All</button>
+        <span class="scores-note">Tip: On phone, the numeric keypad opens for each cell.</span>
+      </div>
+      <div class="scores-wrap">
+        <table class="scores" id="scoresTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="results" class="tab">
+      <h2>Event Results & Ledger</h2>
+      <button id="computeResultsBtn" type="button">Compute Results</button>
+      <div id="resultsContainer"></div>
+      <div id="ledgerContainer"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button id="loadSample" type="button">Load Sample</button>
+    <button id="exportJson" type="button">Export Event JSON</button>
+    <input type="file" id="importJson" accept="application/json" style="display:none;" />
+    <button id="importJsonBtn" type="button">Import JSON</button>
+  </footer>
+
+  <script>
+    (function(){
+      function $(sel){return document.querySelector(sel);}
+      function $all(sel){return Array.prototype.slice.call(document.querySelectorAll(sel));}
+
+      var state = {
+        players: [],
+        course: { si: [11, 17, 3, 13, 7, 9, 5, 1, 15, 2, 8, 14, 16, 4, 12, 18, 10, 6] },
+        matches: [],
+        globalScores: {},
+        globalHoles: 18
+      };
+
+      function switchTo(tabId){
+        $all('.tab-button').forEach(function(b){b.classList.remove('active');});
+        $all('.tab').forEach(function(s){s.classList.remove('active');});
+        document.querySelector('.tab-button[data-tab="'+tabId+'"]').classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+      }
+
+      // Course
+      function buildCourseTable(){
+        var tbody = $('#courseTable tbody'); tbody.innerHTML='';
+        for (var i=0;i<18;i++){
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>'+(i+1)+'</td><td><input class="siInput" data-i="'+i+'" type="number" min="1" max="18" value="'+state.course.si[i]+'"/></td>';
+          tbody.appendChild(tr);
+        }
+        $all('.siInput').forEach(function(inp){
+          inp.addEventListener('input', function(){
+            var i = Number(inp.getAttribute('data-i'));
+            var v = Number(inp.value); if (isNaN(v) || v<1 || v>18) v = state.course.si[i];
+            state.course.si[i] = v;
+          });
+        });
+      }
+      document.getElementById('resetToSequential').addEventListener('click', function(){
+        state.course.si = Array(18).fill(0).map(function(_,i){return i+1;});
+        buildCourseTable();
+      });
+      document.getElementById('resetToRCGC').addEventListener('click', function(){
+        state.course.si = [11, 17, 3, 13, 7, 9, 5, 1, 15, 2, 8, 14, 16, 4, 12, 18, 10, 6];
+        buildCourseTable();
+      });
+      document.getElementById('saveCourseContinue').addEventListener('click', function(){ switchTo('players'); });
+
+      // Players
+      function updatePlayerStatus(){
+        var el=document.getElementById('playerStatus'); if(el) el.textContent = state.players.length + ' player' + (state.players.length===1?'':'s');
+      }
+      function refreshPlayersTable(){
+        var tbody = document.querySelector('#playersTable tbody'); tbody.innerHTML = '';
+        for (var i=0;i<state.players.length;i++){
+          var p = state.players[i];
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>'+p.name+'</td><td>'+p.ch+'</td><td><button data-idx="'+i+'" class="delPlayer" type="button">Delete</button></td>';
+          tbody.appendChild(tr);
+        }
+        $all('.delPlayer').forEach(function(btn){
+          btn.addEventListener('click', function(){
+            var i = Number(btn.getAttribute('data-idx'));
+            var removed = state.players.splice(i,1)[0];
+            if (removed && state.globalScores[removed.id]) delete state.globalScores[removed.id];
+            refreshPlayersTable(); refreshPlayerSelects(); updatePlayerStatus(); buildScoresGrid();
+          });
+        });
+        updatePlayerStatus();
+      }
+      document.getElementById('addPlayerBtn').addEventListener('click', function(){
+        var name = document.getElementById('playerName').value.trim();
+        var ch = Number(document.getElementById('playerCH').value);
+        if (!name){ alert('Enter player name'); return; }
+        var id = name.replace(/\s+/g, '_');
+        for (var i=0;i<state.players.length;i++){ if (state.players[i].id===id){ alert('Name must be unique'); return; } }
+        state.players.push({ id:id, name:name, ch: isNaN(ch)?0:ch });
+        document.getElementById('playerName').value = ''; document.getElementById('playerCH').value = '';
+        if (!state.globalScores[id]) state.globalScores[id] = Array(18).fill(null);
+        refreshPlayersTable(); refreshPlayerSelects(); buildScoresGrid();
+      });
+
+      function refreshPlayerSelects(){
+        var teamA = document.getElementById('teamASelect'), teamB = document.getElementById('teamBSelect');
+        teamA.innerHTML=''; teamB.innerHTML='';
+        for (var i=0;i<state.players.length;i++){
+          var p=state.players[i];
+          var o1=document.createElement('option'); o1.value=p.id; o1.textContent=p.name+' (CH '+p.ch+')';
+          var o2=document.createElement('option'); o2.value=p.id; o2.textContent=p.name+' (CH '+p.ch+')';
+          teamA.appendChild(o1); teamB.appendChild(o2);
+        }
+      }
+
+      // Scores
+      document.getElementById('globalHoles').addEventListener('change', function(){
+        state.globalHoles = Number(this.value);
+        buildScoresGrid();
+      });
+      function buildScoresGrid(){
+        var thead = document.querySelector('#scoresTable thead');
+        var tbody = document.querySelector('#scoresTable tbody');
+        thead.innerHTML=''; tbody.innerHTML='';
+        var trh = document.createElement('tr');
+        var th0 = document.createElement('th'); th0.textContent = 'Player'; trh.appendChild(th0);
+        for (var h=1; h<=state.globalHoles; h++){ var th=document.createElement('th'); th.textContent='H'+h; trh.appendChild(th); }
+        thead.appendChild(trh);
+        for (var i=0;i<state.players.length;i++){
+          var p=state.players[i];
+          if (!state.globalScores[p.id]) state.globalScores[p.id] = Array(18).fill(null);
+          var tr=document.createElement('tr');
+          var th=document.createElement('th'); th.textContent=p.name; tr.appendChild(th);
+          for (var h=0; h<state.globalHoles; h++){
+            var td=document.createElement('td');
+            var inp=document.createElement('input'); inp.className='score-inp'; inp.type='number'; inp.min='1'; inp.inputMode='numeric'; inp.pattern='[0-9]*';
+            var val = state.globalScores[p.id][h];
+            inp.value = (val==null ? '' : val);
+            inp.setAttribute('data-p', p.id); inp.setAttribute('data-i', h);
+            inp.addEventListener('input', function(){
+              var pid = this.getAttribute('data-p'); var idx = Number(this.getAttribute('data-i'));
+              var v = this.value? Number(this.value): null;
+              if (!state.globalScores[pid]) state.globalScores[pid] = Array(18).fill(null);
+              state.globalScores[pid][idx] = v;
+            });
+            td.appendChild(inp); tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+      }
+      document.getElementById('clearScores').addEventListener('click', function(){
+        for (var pid in state.globalScores){ state.globalScores[pid] = Array(18).fill(null); }
+        buildScoresGrid();
+      });
+
+      // Import/Export
+      document.getElementById('exportJson').addEventListener('click', function(){
+        var data = JSON.stringify(state, null, 2);
+        var blob = new Blob([data], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        var dt = new Date();
+        var fname = "golf_results_" + dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,'0')+"-"+String(dt.getDate()).padStart(2,'0') + ".json";
+        a.href=url; a.download=fname; a.click(); setTimeout(function(){ URL.revokeObjectURL(url); }, 0);
+      });
+      document.getElementById('importJsonBtn').addEventListener('click', function(){ document.getElementById('importJson').click(); });
+      document.getElementById('importJson').addEventListener('change', function(e){
+        var file = e.target.files[0]; if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          try {
+            var obj = JSON.parse(reader.result);
+            if (!obj.players || !obj.course || !obj.matches) throw new Error("Invalid JSON");
+            state = obj;
+            buildCourseTable(); refreshPlayersTable(); refreshPlayerSelects(); buildScoresGrid(); refreshMatchesList && refreshMatchesList();
+            alert("Imported event JSON.");
+          } catch(err){ alert("Import failed: " + err.message); }
+        };
+        reader.readAsText(file);
+      });
+
+      // Matches pieces used above
+      function refreshMatchesList(){ /* no-op here, this demo file focuses on SI default */ }
+
+      // Init
+      buildCourseTable(); refreshPlayersTable(); refreshPlayerSelects(); buildScoresGrid();
+
+      // Tabs
+      $all('.tab-button').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          switchTo(btn.getAttribute('data-tab'));
+          if (btn.getAttribute('data-tab')==='scores') buildScoresGrid();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
